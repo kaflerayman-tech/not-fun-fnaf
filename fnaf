@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Five Nights At Ai's</title>
+    <style>
+        /* General Setup */
+        body, html { margin: 0; padding: 0; overflow: hidden; background: black; color: white; font-family: 'Courier New', monospace; }
+        #game-container { position: relative; width: 100vw; height: 100vh; cursor: crosshair; }
+        
+        /* Office Viewport (The Panning Area) */
+        #office-viewport { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+        #office {
+            display: flex;
+            /* 100 degrees field of view means a wider background image/div is needed. 
+               Using 130vw for extra space to pan within the 100-degree limit. */
+            width: 130vw;
+            height: 100vh;
+            position: absolute;
+            left: -15vw; /* Start position to allow panning left and right */
+            transition: transform 0.1s ease-out;
+            background: linear-gradient(90deg, #111 0%, #333 50%, #111 100%);
+            justify-content: space-between;
+        }
+
+        /* Office Elements */
+        .door-area { width: 30vw; height: 100%; border: 5px solid black; display: flex; justify-content: center; align-items: center; }
+
+        /* UI Overlays & Buttons */
+        .ui-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: none; flex-direction: column; justify-content: center; align-items: center; background: rgba(0,0,0,0.9); z-index: 100; }
+        .visible { display: flex; }
+        
+        .fnaf-btn { position: absolute; padding: 10px 15px; background: #555; border: 2px solid #ccc; cursor: pointer; font-size: 14px; }
+        .fnaf-btn:hover { background: #777; }
+
+        #left-door-btn { bottom: 50px; left: 100px; }
+        #right-door-btn { bottom: 50px; right: 100px; }
+        
+        #camera-monitor-btn { bottom: 10px; left: 50%; transform: translateX(-50%); }
+
+        /* Clock Style */
+        #clock { position: absolute; top: 10px; right: 10px; font-size: 24px; color: red; background: black; padding: 5px 10px; border: 1px solid red; }
+
+        /* Jumpscare Screen (Hidden by default) */
+        #jumpscare-screen { background: url('via.placeholder.com') black center/contain no-repeat; }
+        #jumpscare-screen h1 { color: red; font-size: 48px; }
+
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    
+    <!-- Clock UI Element -->
+    <div id="clock">12:00 AM</div>
+
+    <!-- Main Menu Screen -->
+    <div id="menu-screen" class="ui-overlay visible">
+        <h1>Five Nights At Ai's</h1>
+        <button onclick="startGame()" style="margin-top: 20px; padding: 10px 20px;">START GAME</button>
+    </div>
+
+    <!-- Office & Panning Area -->
+    <div id="office-viewport">
+        <div id="office">
+            <div class="door-area">LEFT HALL</div>
+            <div style="width: 40vw; display: flex; justify-content: center; align-items: center;">YOUR DESK</div>
+            <div class="door-area">RIGHT HALL</div>
+        </div>
+    </div>
+
+    <!-- Interactive Buttons -->
+    <button id="left-door-btn" class="fnaf-btn" onclick="toggleDoor('left')">Door Left: OPEN</button>
+    <button id="right-door-btn" class="fnaf-btn" onclick="toggleDoor('right')">Door Right: OPEN</button>
+    <button id="camera-monitor-btn" class="fnaf-btn" onclick="toggleCamera()">Monitor: UP</button>
+
+    <!-- Jumpscare Screen -->
+    <div id="jumpscare-screen" class="ui-overlay">
+        <h1>GAME OVER!</h1>
+        <button onclick="location.reload()" style="margin-top: 20px; padding: 10px 20px;">RESTART GAME</button>
+    </div>
+</div>
+
+<script>
+    const office = document.getElementById('office');
+    const clockDisplay = document.getElementById('clock');
+    const menuScreen = document.getElementById('menu-screen');
+    const jumpscareScreen = document.getElementById('jumpscare-screen');
+
+    let isCameraUp = false;
+    let leftDoorClosed = false;
+    let rightDoorClosed = false;
+    let time = 0; // Represents time in minutes from 12 AM
+
+    // 100 Degree Camera Panning Logic
+    document.addEventListener('mousemove', (e) => {
+        if (isCameraUp) return; // Disable panning if camera is up
+        const viewportWidth = window.innerWidth;
+        const mouseX = e.clientX;
+        
+        // Calculate the percentage of mouse position (0 to 1)
+        const percent = mouseX / viewportWidth;
+        
+        // Pan the office div from -30vw to 0vw (Total range is 30vw to stay within ~100 degree feel)
+        // We start at -15vw for center, move 15vw left/right
+        const panRange = 30; // Total range to move in VW units
+        const newPosVW = -15 - (percent - 0.5) * panRange;
+
+        office.style.transform = `translateX(${newPosVW}vw)`;
+    });
+
+    function startGame() {
+        menuScreen.classList.remove('visible');
+        startClock();
+    }
+
+    function toggleDoor(side) {
+        const btn = document.getElementById(side + '-door-btn');
+        if (side === 'left') {
+            leftDoorClosed = !leftDoorClosed;
+            btn.textContent = leftDoorClosed ? 'Door Left: CLOSED' : 'Door Left: OPEN';
+        } else {
+            rightDoorClosed = !rightDoorClosed;
+            btn.textContent = rightDoorClosed ? 'Door Right: CLOSED' : 'Door Right: OPEN';
+        }
+        // Add power drain logic here
+    }
+
+    function toggleCamera() {
+        isCameraUp = !isCameraUp;
+        const btn = document.getElementById('camera-monitor-btn');
+        if (isCameraUp) {
+            btn.textContent = 'Monitor: DOWN';
+            // Hide doors/light buttons
+        } else {
+            btn.textContent = 'Monitor: UP';
+        }
+        // Add camera monitor UI and power drain logic here
+    }
+
+    // Jumpscare function
+    function triggerJumpscare() {
+        jumpscareScreen.classList.add('visible');
+        // Stop all game functions here
+        clearInterval(clockInterval);
+        document.body.style.cursor = 'default';
+    }
+
+    // Clock Logic
+    let clockInterval;
+    function startClock() {
+        clockInterval = setInterval(() => {
+            time += 0.5; // Half an hour passes
+            let displayTime;
+            if (time < 360) { // Before 6 AM (6 hours * 60 minutes)
+                 displayTime = `${(Math.floor(time / 60) % 12 || 12)}:${(time % 60).toString().padStart(2, '0')} AM`;
+            } else {
+                 displayTime = `6:00 AM - Night Complete!`;
+                 clearInterval(clockInterval);
+            }
+            clockDisplay.textContent = displayTime;
+            
+            // Debug: Trigger death after 1 minute game time (12AM to 1AM)
+            if (time === 60) {
+                 // triggerJumpscare(); 
+            }
+        }, 3000); // 3000ms = 3 seconds per game hour (for testing)
+    }
+
+</script>
+</body>
+</html>
